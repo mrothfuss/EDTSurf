@@ -874,8 +874,23 @@ void ProteinSurface::checkinoutpropa()
 	delete[]arrin;
 	delete[]arrout;
 }
-void ProteinSurface::outputply(char *filename,atom* proseq,int ncolor,int tinout)
-{//0 both 1 outer 2 inner
+
+void ProteinSurface::outputply(char *filename, atom* proseq,
+						int ncolor, int tinout)
+{
+	outputmesh(filename, proseq, ncolor, tinout, PLY);
+}
+
+void ProteinSurface::outputoff(char *filename, atom* proseq,
+						int ncolor,int tinout)
+{
+	outputmesh(filename, proseq, ncolor, tinout, OFF);
+}
+
+void ProteinSurface::outputmesh(
+	char *filename, atom* proseq, int ncolor, int tinout,
+	OutputFormat format)
+{
 	int i;
 	unsigned char chaincolor[256];
 	int tchain,indcolor2=1;
@@ -884,88 +899,97 @@ void ProteinSurface::outputply(char *filename,atom* proseq,int ncolor,int tinout
 		chaincolor[i]=0;
 	}
 	FILE *file;
-	file=fopen(filename,"wt");
+	file=fopen(filename, "wt");
 	if(file==NULL)
 	{
-		printf("wrong to output ply file %s\n",filename);
+		printf("Unable to write to output file %s\n", filename);
 		return;
 	}
-int *vertind=new int[vertnumber];
-bool *flagface=new bool[facenumber];
-int realvertnum,realfacenum;
-memset(vertind,-1,vertnumber*sizeof(int));
-memset(flagface,false,facenumber*sizeof(bool));
-if(tinout==0)
-{
-	realvertnum=vertnumber;
-	for(i=0;i<vertnumber;i++)
+	int *vertind=new int[vertnumber];
+	bool *flagface=new bool[facenumber];
+	int realvertnum,realfacenum;
+	memset(vertind,-1,vertnumber*sizeof(int));
+	memset(flagface,false,facenumber*sizeof(bool));
+	if(tinout==0)
 	{
-		vertind[i]=i;
-	}
-	realfacenum=facenumber;
-	memset(flagface,true,facenumber*sizeof(bool));
-}
-else if(tinout==1)
-{
-	realvertnum=0;
-	for(i=0;i<vertnumber;i++)
-	{
-		if(verts[i].inout) 
+		realvertnum=vertnumber;
+		for(i=0;i<vertnumber;i++)
 		{
-			vertind[i]=realvertnum;
-			realvertnum++;
+			vertind[i]=i;
+		}
+		realfacenum=facenumber;
+		memset(flagface,true,facenumber*sizeof(bool));
+	}
+	else if(tinout==1)
+	{
+		realvertnum=0;
+		for(i=0;i<vertnumber;i++)
+		{
+			if(verts[i].inout)
+			{
+				vertind[i]=realvertnum;
+				realvertnum++;
+			}
+		}
+		realfacenum=0;
+		for(i=0;i<facenumber;i++)
+		{
+			if(vertind[faces[i].a]!=-1 && vertind[faces[i].b]!=-1 && vertind[faces[i].c]!=-1)
+			{
+				realfacenum++;
+				flagface[i]=true;
+			}
 		}
 	}
-	realfacenum=0;
-	for(i=0;i<facenumber;i++)
+	else if(tinout==2)
 	{
-		if(vertind[faces[i].a]!=-1 && vertind[faces[i].b]!=-1 && vertind[faces[i].c]!=-1)
+		realvertnum=0;
+		for(i=0;i<vertnumber;i++)
 		{
-			realfacenum++;
-			flagface[i]=true;
+			if(!verts[i].inout)
+			{
+				vertind[i]=realvertnum;
+				realvertnum++;
+			}
+		}
+		realfacenum=0;
+		for(i=0;i<facenumber;i++)
+		{
+			if(vertind[faces[i].a]!=-1 && vertind[faces[i].b]!=-1 && vertind[faces[i].c]!=-1)
+			{
+				realfacenum++;
+				flagface[i]=true;
+			}
 		}
 	}
-}
-else if(tinout==2)
-{
-	realvertnum=0;
-	for(i=0;i<vertnumber;i++)
+	if (format == PLY)
 	{
-		if(!verts[i].inout) 
-		{
-			vertind[i]=realvertnum;
-			realvertnum++;
-		}
+		fprintf(file,"ply\n" );
+		fprintf(file,"format ascii 1.0\n" );
+		fprintf(file,"comment ball mesh\n" );
+		fprintf(file,"element vertex %d\n", realvertnum);
+		fprintf(file,"property float x\n" );
+		fprintf(file,"property float y\n" );
+		fprintf(file,"property float z\n" );
+		fprintf(file,"property uchar red\n" );
+		fprintf(file,"property uchar green\n" );
+		fprintf(file,"property uchar blue\n" );
+		fprintf(file,"element face %d\n",realfacenum);
+		fprintf(file,"property list uchar int vertex_indices\n" );
+		fprintf(file,"property uchar red\n" );
+		fprintf(file,"property uchar green\n" );
+		fprintf(file,"property uchar blue\n" );
+		fprintf(file,"end_header\n" );
 	}
-	realfacenum=0;
-	for(i=0;i<facenumber;i++)
+	else
 	{
-		if(vertind[faces[i].a]!=-1 && vertind[faces[i].b]!=-1 && vertind[faces[i].c]!=-1)
-		{
-			realfacenum++;
-			flagface[i]=true;
-		}
+		fprintf(file, "COFF\n");
+		fprintf(file, "%d %d 0\n", realvertnum, realfacenum);
 	}
-}
-	fprintf(file,"ply\n" );
-	fprintf(file,"format ascii 1.0\n" );
-	fprintf(file,"comment ball mesh\n" );
-	fprintf(file,"element vertex %d\n", realvertnum);
-	fprintf(file,"property float x\n" );
-	fprintf(file,"property float y\n" );
-	fprintf(file,"property float z\n" );
-	fprintf(file,"property uchar red\n" );
-	fprintf(file,"property uchar green\n" );
-	fprintf(file,"property uchar blue\n" );
-	fprintf(file,"element face %d\n",realfacenum );
-	fprintf(file,"property list uchar int vertex_indices\n" );
-	fprintf(file,"property uchar red\n" );
-	fprintf(file,"property uchar green\n" );
-	fprintf(file,"property uchar blue\n" );
-	fprintf(file,"end_header\n" );
+
 	int tcolor[3];
-    for(i=0;i<vertnumber;i++) if(vertind[i]!=-1)
-	{ 
+	for(i=0;i<vertnumber;i++) if(vertind[i]!=-1)
+	{
 		if(ncolor==0)//pure
 		{
 			tcolor[0]=mycolor[13][0];
@@ -997,11 +1021,16 @@ else if(tinout==2)
 			tcolor[1]=mycolor[chaincolor[proseq[verts[i].atomid].chainid]][1];
 			tcolor[2]=mycolor[chaincolor[proseq[verts[i].atomid].chainid]][2];
 		}
-		fprintf(file,"%.3f %.3f %.3f %3d %3d %3d\n", verts[i].x/scalefactor-ptran.x,verts[i].y/scalefactor-ptran.y,
-			verts[i].z/scalefactor-ptran.z,tcolor[0],tcolor[1],tcolor[2]);	
+		fprintf(file,"%.6f %.6f %.6f %3d %3d %3d\n",
+			verts[i].x/scalefactor-ptran.x,
+			verts[i].y/scalefactor-ptran.y,
+			verts[i].z/scalefactor-ptran.z,
+			tcolor[0], tcolor[1], tcolor[2]);
 	}
 	for(i=0;i<facenumber;i++) if(flagface[i])
-	{ 
+	{
+		int v1, v2, v3;
+
 		if(ncolor==0)//pure
 		{
 			tcolor[0]=mycolor[13][0];
@@ -1048,46 +1077,34 @@ else if(tinout==2)
 			}
 			if(proseq[verts[faces[i].b].atomid].chainid==proseq[verts[faces[i].c].atomid].chainid)
 				tchain=chaincolor[proseq[verts[faces[i].b].atomid].chainid];
-			else 
+			else
 				tchain=chaincolor[proseq[verts[faces[i].a].atomid].chainid];
 			tcolor[0]=mycolor[tchain][0];
 			tcolor[1]=mycolor[tchain][1];
 			tcolor[2]=mycolor[tchain][2];
 		}
+
+		v1 = vertind[faces[i].a];
 		if(!faces[i].inout)//outer
-			fprintf(file,"3 %d %d %d %3d %3d %3d\n", vertind[faces[i].a],vertind[faces[i].b],vertind[faces[i].c],tcolor[0],tcolor[1],tcolor[2]);
+		{
+			v2 = vertind[faces[i].b];
+			v3 = vertind[faces[i].c];
+		}
 		else
-			fprintf(file,"3 %d %d %d %3d %3d %3d\n", vertind[faces[i].a],vertind[faces[i].c],vertind[faces[i].b],tcolor[0],tcolor[1],tcolor[2]);
-	}		
+		{
+			v2 = vertind[faces[i].c];
+			v3 = vertind[faces[i].b];
+		}
+
+		fprintf(file, "3 %d %d %d %3d %3d %3d\n",
+			v1, v2, v3, tcolor[0], tcolor[1], tcolor[2]);
+	}
+
 	fclose(file);
 	delete[]vertind;
 	delete[]flagface;
 }
-void ProteinSurface::outputoff(char *filename) 
-{
-	// TODO: Add your command handler code here
-	FILE  *stream;
-	int i;
 
-    if( (stream =fopen(filename,"w+t"))== NULL)
-	{
-		printf("wrong to output off file %s\n",filename);
-		return;
-	}
-	fprintf(stream,"off\n" );
-	fprintf(stream,"%d  %d  0\n",vertnumber,facenumber);
-    for(i=0;i<vertnumber;i++)
-	{ 
-		fprintf(stream,"%.6f %.6f %.6f\n", verts[i].x/scalefactor-ptran.x,
-			verts[i].y/scalefactor-ptran.y,
-			verts[i].z/scalefactor-ptran.z);	
-	}
-	for(i=0;i<facenumber;i++)
-	{ 
-		fprintf(stream,"3 %d %d %d\n", faces[i].a,faces[i].c,faces[i].b);		
-	}		
-    fclose(stream);
-}
 void ProteinSurface::buildboundary()
 {
 	int i,j,k;

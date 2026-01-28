@@ -14,12 +14,13 @@ int main(int argc, char** argv)
 {
 	ParsePDB pp;
 	ProteinSurface pps;
-	int inum[4];
+	int inum[5];
 	double fnum[2];
 	char inname[200];
 	char tpname[200];
 	char filename[200];
-	bool flagopt[8];
+	bool flagopt[9];
+	OutputFormat output_fmt = PLY;
 	bool bcolor;
 	int i, j;
 	clock_t remcstart, remcfinish;
@@ -33,12 +34,13 @@ int main(int argc, char** argv)
 		printf("-p probe radius [0,2.0]\n");
 		printf("-f scale factor (0,20.0]\n");
 		printf("-h 1-in and out 2-out 3-in\n");
+		printf("-q 1-output in PLY 2-output in OFF\n");
 		printf("output1: outname.ply\n");
 		printf("output2: outname.asa\n");
 		printf("output3: outname-cav.pdb\n");
 		return 0;
 	}
-	for(i=0;i<7;i++)
+	for(i=0;i<8;i++)
 	{
 		flagopt[i]=false;
 	}
@@ -47,6 +49,7 @@ int main(int argc, char** argv)
 	inum[1]=3;//1-VWS 2-SAS 3-MS 4-SES
 	inum[2]=2;//1-pure 2-atom 3-chain
 	inum[3]=1;//1-in and out 2-out 3-in
+	inum[4]=1;//1-output in PLY 2-output in OFF
 	fnum[0]=1.4;//probe radius
 	fnum[1]=4.00;//scale factor
 	strcpy(tpname,"out");
@@ -57,7 +60,7 @@ int main(int argc, char** argv)
 		if(strcmp(argv[i],"-i")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				strcpy(inname,argv[i+1]);
 				i+=2;
@@ -71,7 +74,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-o")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[0]=true;
 				strcpy(tpname,argv[i+1]);
@@ -86,7 +89,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-t")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[1]=true;
 				int tval=atoi(argv[i+1]);
@@ -107,7 +110,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-s")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[2]=true;
 				int tval=atoi(argv[i+1]);
@@ -130,7 +133,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-c")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[3]=true;
 				int tval=atoi(argv[i+1]);
@@ -152,7 +155,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-h")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[7]=true;
 				int tval=atoi(argv[i+1]);
@@ -171,10 +174,31 @@ int main(int argc, char** argv)
 				i+=1;
 			}
 		}
+		else if(strcmp(argv[i],"-q")==0)
+		{
+			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' ||
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
+			{
+				flagopt[8]=true;
+				int tval=atoi(argv[i+1]);
+				if(tval==1) inum[4]=1;
+				else if(tval==2) inum[4]=2;
+				else
+				{
+					printf("omit wrong value after -q\n");
+				}
+				i+=2;
+			}
+			else
+			{
+				printf("please set value after -q\n");
+				i+=1;
+			}
+		}
 		else if(strcmp(argv[i],"-p")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[4]=true;
 				double tval=atof(argv[i+1]);
@@ -194,7 +218,7 @@ int main(int argc, char** argv)
 		else if(strcmp(argv[i],"-f")==0)
 		{
 			if(i+1<argc && !(argv[i+1][0]=='-' && (argv[i+1][1]=='o' || argv[i+1][1]=='t' || argv[i+1][1]=='s' || 
-				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h')))
+				argv[i+1][1]=='c' || argv[i+1][1]=='p' || argv[i+1][1]=='f' || argv[i+1][1]=='h' || argv[i+1][1]=='q')))
 			{
 				flagopt[5]=true;
 				double tval=atof(argv[i+1]);
@@ -252,6 +276,16 @@ int main(int argc, char** argv)
 	else if(inum[3]==2)
 		printf("surface: outer, ");
 	else printf("surface: inner, ");
+	if(inum[4]==1)
+	{
+		printf("output format: PLY, ");
+		output_fmt = PLY;
+	}
+	else if(inum[4]==2)
+	{
+		printf("output format: OFF, ");
+		output_fmt = OFF;
+	}
 	printf("radius: %6.3f, ",fnum[0]);
 	printf("scale: %6.3f, ",fnum[1]);
 	printf("outname: %s\n",tpname);
@@ -408,8 +442,16 @@ int main(int argc, char** argv)
 	pps.computenorm();
 	printf("Output 3D model\n");
 	pps.checkinoutpropa();
-	sprintf(filename,"%s.ply",tpname);	
-	pps.outputply(filename,pp.proseq,inum[2]-1,inum[3]-1);	
+	if (output_fmt == PLY)
+	{
+		sprintf(filename, "%s.ply", tpname);
+		pps.outputply(filename, pp.proseq, inum[2]-1, inum[3]-1);
+	}
+	else
+	{
+		sprintf(filename, "%s.off", tpname);
+		pps.outputoff(filename, pp.proseq, inum[2]-1, inum[3]-1);
+	}
 	if(inum[1]==2)
 	{
 		printf("Output residue surface area\n");
