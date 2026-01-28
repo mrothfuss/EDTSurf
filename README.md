@@ -21,6 +21,7 @@ Permission to use, copy, modify, and distribute this program for any purpose, wi
     EDTSurf -i inputfile ...
     Specific options:
         -o prefix of output files (default is the prefix of inputfile)
+        -q output file format, 1-PLY 2-OFF (default is 1)
         -t triangulation type, 1-MC 2-VCMC (default is 2)
         -s surface type, 1-VWS 2-SAS 3-MS 0-DEPTH (default is 3)
         -c color mode, 1-pure 2-atom 3-chain (default is 2)

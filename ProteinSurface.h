@@ -578,6 +578,8 @@ static const char a2iTriangleConnectionTable[256][16] =
 #pragma once
 #endif // _MSC_VER > 1000
 
+enum OutputFormat {PLY, OFF};
+
 class ProteinSurface  
 {
 public:
@@ -626,7 +628,7 @@ public:
 	void outputcavityatoms(int seqinit,int seqterm,atom* proseq,char *filename);
 	void surfaceinterior();
 	void atomsinout(int seqinit,int seqterm,atom* proseq);
-	void outputoff(char *filename);
+	void outputoff(char *filename,atom* proseq,int ncolor,int tinout);
 	void outputply(char *filename,atom* proseq,int ncolor,int tinout);
 	void outsas(int numbb,boneinfo *bb,atom* proseq,char *filename);
 	void laplaciansmooth(int numiter);
@@ -637,6 +639,8 @@ public:
 	void calcdepth(int numbb,int seqinit,int seqterm,atom* proseq,boneinfo *bb,bool type);//edt
 	virtual ~ProteinSurface();
 
+private:
+	void outputmesh(char *filename,atom* proseq,int ncolor,int tinout, OutputFormat format);
 };
 
 #endif // !defined(AFX_PROTEINSURFACE_H__0413A5ED_33E6_4E18_A96C_CFF9B940C2CB__INCLUDED_)
